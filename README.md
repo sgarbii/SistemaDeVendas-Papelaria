@@ -218,8 +218,15 @@ npm run verificar     # verificador de segredos
 Os testes de unidade cobrem subtotal e total do carrinho, validação de e-mail, senha e do formulário de produto, comentário obrigatório,
 formatação de preço e CEP, escape de HTML, validação de `imagem_url`, redirecionamento seguro, tradução dos erros do banco
 e as contas do dashboard (faturamento, comparação entre períodos, gráficos e relatório CSV).
-Os casos CT01 a CT15 e os testes de segurança CS01 a CS12, com os comandos SQL, estão em
-[tests/CASOS_DE_TESTE.md](tests/CASOS_DE_TESTE.md).
+
+Os casos de teste CT01 a CT17 e os testes de segurança CS01 a CS12, com os passos e os comandos SQL, estão em
+[tests/CASOS_DE_TESTE.md](tests/CASOS_DE_TESTE.md). Os casos que dependem do banco rodam de uma vez pela
+[bateria SQL](tests/bateria_sql.sql): cole o arquivo no SQL Editor do Supabase e clique em **Run**. Ela devolve
+uma tabela PASSOU/FALHOU e desfaz tudo o que testou.
+
+**Resultado da execução (30/11/2026):** os 92 testes de unidade, os 17 casos de teste e os 12 testes de segurança
+passaram no sistema publicado. No Lighthouse, a página inicial tem acessibilidade 100 e boas práticas 93, e o
+securityheaders.com dá nota A+ aos cabeçalhos de segurança.
 
 ## Atualizar o supabase-js
 

@@ -1,9 +1,20 @@
-# Casos de teste CT01 a CT15 e testes de segurança CS01 a CS12
+# Casos de teste CT01 a CT17 e testes de segurança CS01 a CS12
 
 Roteiro para executar os casos de teste da seção 10 do Documento de Requisitos.
 Para cada caso há os passos, o resultado esperado e um espaço para anotar o resultado obtido.
 
 **Critério de aceite do MVP:** CT01 a CT03, CT10 e CT11 passam e nenhum erro grave fica aberto.
+
+## Resumo da execução (30/11/2026)
+
+Todos os casos foram executados no sistema publicado e **passaram**: CT01 a CT17 e CS01 a CS12,
+além dos 92 testes de unidade. O critério de aceite está cumprido.
+
+Os casos que dependem do banco (CT04 a CT07, CT09 a CT11, CS01 a CS05 e CS12) rodam de uma vez
+pela bateria [`bateria_sql.sql`](bateria_sql.sql): cole o arquivo no SQL Editor do Supabase e clique
+em **Run** (se aparecer o aviso de "tabelas sem RLS", escolha *Run without RLS*: são só tabelas
+temporárias). Ela devolve uma tabela PASSOU/FALHOU e desfaz tudo o que testou, então o banco não muda.
+Precisa de uma conta de cliente com um pedido pago e uma avaliação.
 
 ## Preparação
 
@@ -125,7 +136,7 @@ O banco também recusa a chamada: sem login, a API responde *permission denied f
 e `reservado_ate` fica nulo. No site, o carrinho mostra "Reserva expirada".
 Histórico do agendamento: `select * from cron.job_run_details order by start_time desc limit 5;`
 
-**Resultado obtido:** ☐ Passou ☐ Falhou. Observações: ______________________
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): as 2 unidades reservadas voltaram ao estoque (150 antes e depois) e o item ficou no carrinho sem reserva.
 
 ---
 
@@ -150,7 +161,7 @@ Histórico do agendamento: `select * from cron.job_run_details order by start_ti
 **Esperado:** no passo 3 o pedido **não** é criado. Aparece o aviso "só havia 1 unidade(s); a quantidade foi ajustada"
 e o total é recalculado. No passo 4 o pedido é criado com status **Pago** (pagamento simulado).
 
-**Resultado obtido:** ☐ Passou ☐ Falhou. Observações: ______________________
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): o pedido não foi criado; a resposta trouxe ok: false e o aviso de quantidade ajustada.
 
 ---
 
@@ -174,7 +185,7 @@ e o total é recalculado. No passo 4 o pedido é criado com status **Pago** (pag
 **Esperado:** a segunda avaliação é recusada com o erro
 *duplicate key value violates unique constraint "avaliacoes_pedido_item_id_key"*.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou. Observações: ______________________
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): a segunda avaliação foi recusada pela restrição UNIQUE (23505).
 
 ---
 
@@ -199,7 +210,7 @@ rollback;
 **Esperado:** erro de permissão: *Só é possível avaliar produtos que você comprou.* (código 42501).
 No site, o Cliente B nem vê o botão "Avaliar" para esse produto (FA02 do cenário 02).
 
-**Resultado obtido:** ☐ Passou ☐ Falhou. Observações: ______________________
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): recusado, "Só é possível avaliar produtos que você comprou" (42501).
 
 ---
 
@@ -215,7 +226,7 @@ No site, o Cliente B nem vê o botão "Avaliar" para esse produto (FA02 do cená
 **Esperado:** o envio é bloqueado e o campo fica destacado em vermelho com "O comentário é obrigatório".
 Pela API, o banco recusa com *violates check constraint "avaliacoes_comentario_check"*.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou. Observações: ______________________
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 30/11/2026, no site publicado: envio bloqueado e campo de comentário destacado.
 
 ---
 
@@ -243,7 +254,7 @@ Pela API, o banco recusa com *violates check constraint "avaliacoes_comentario_c
 **Esperado:** a edição do cliente é recusada: o comando altera **0 linhas**, porque o RLS esconde
 a linha. O administrador consegue editar.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou. Observações: ______________________
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): a política RLS não deixou alterar nenhuma linha.
 
 ---
 
@@ -276,7 +287,7 @@ await supabase.from('pedidos').select('*');          // só pedidos do B
 
 **Esperado:** nenhum registro do Cliente A é retornado.
 
-**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 16/11/2026, no site publicado, logado como cliente comum: a consulta aos pedidos devolveu só os pedidos da própria conta.
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026), logado como cliente: 0 pedidos e 0 itens de carrinho de outros clientes visíveis.
 
 ---
 
@@ -305,7 +316,7 @@ Também: abra `/admin/produtos.html` logado como cliente comum.
 **Esperado:** erro de permissão, *new row violates row-level security policy for table "produtos"* (código 42501).
 O painel mostra "Acesso restrito".
 
-**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 16/11/2026, no site publicado, logado como cliente comum: a inserção foi recusada pelo banco (política RLS "produtos: admin cria", `06_rls.sql`).
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026), logado como cliente: recusado pela política RLS "produtos: admin cria" (42501).
 
 ---
 
@@ -320,7 +331,7 @@ O painel mostra "Acesso restrito".
 como texto comum e "Nenhum produto encontrado", sugerindo categorias.
 Na aba **Network**, o site está em HTTPS (no Netlify) e `http://` redireciona para `https://`.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou. Observações: ______________________
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 30/11/2026, no site publicado: o termo aparece como texto no título e no campo de busca; nenhum script criado ou executado.
 
 ---
 
@@ -338,7 +349,7 @@ Na aba **Network**, o site está em HTTPS (no Netlify) e `http://` redireciona p
 **Esperado:** no passo 2 o endereço é preenchido em até 2 s. No passo 4 aparece "Não conseguimos buscar o
 CEP agora. Digite o endereço normalmente." e os campos ficam liberados para digitar.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou. Observações: ______________________
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 30/11/2026, no site publicado: endereço preenchido pelo CEP; com o ViaCEP bloqueado no DevTools, campos liberados para digitação.
 
 ---
 
@@ -354,7 +365,7 @@ CEP agora. Digite o endereço normalmente." e os campos ficam liberados para dig
 
 **Esperado:** carregamento completo em até 2 s.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou. Tempo medido: ______ s
+**Resultado obtido:** ☑ Passou ☐ Falhou. Tempo medido: **1,9 s** (evento load, Lighthouse com 4G de 9 Mb/s e 60 ms, 30/11/2026). Observação: com 4G lento (1,6 Mb/s) o banner aparece em 3,4 s, e o layout se desloca ao carregar (CLS 0,5 a 1,0).
 
 ---
 
@@ -374,7 +385,7 @@ CEP agora. Digite o endereço normalmente." e os campos ficam liberados para dig
 **Esperado:** não há rolagem horizontal e o contraste é de no mínimo 4,5:1. As cores de `css/tema.css`
 foram conferidas: o menor contraste entre texto e fundo é 4,98:1.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou. Observações: ______________________
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 30/11/2026: sem rolagem horizontal em 360 px e 1920 px (início, categoria, busca, produto e login); contraste aprovado no Lighthouse (acessibilidade 98 a 100).
 
 ---
 
@@ -407,7 +418,7 @@ Pelo navegador: `await supabase.from('perfis').update({ papel: 'admin' }).eq('id
 **Esperado:** *permission denied for table perfis* (42501). O cliente só pode alterar nome, telefone,
 CEP e endereço (GRANT por coluna). Não existe tela nem função para virar admin.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): sem permissão na coluna papel (42501).
 
 ---
 
@@ -422,7 +433,7 @@ await supabase.from('pedido_itens').insert({ pedido_id: 1, produto_id: 1, quanti
 
 **Esperado:** as duas chamadas voltam com erro *permission denied* (42501). Pedidos só nascem pela função `finalizar_pedido`.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): sem permissão de inserção em pedidos (42501).
 
 ---
 
@@ -437,7 +448,7 @@ await supabase.from('pedidos').update({ valor_total: 0.01 }).neq('id', 0);
 
 **Esperado:** as três chamadas dão *permission denied* (42501). Não existe GRANT de UPDATE nessas colunas.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): as alterações de reservado_ate, preco_unitario e valor_total foram recusadas (42501).
 
 ---
 
@@ -454,7 +465,7 @@ await supabase.rpc('alterar_quantidade_carrinho', { p_produto_id: 1, p_quantidad
 **Esperado:** todas são recusadas com *Quantidade inválida: escolha de 1 a 99 unidades.* Se o item já tem
 quantidade perto de 99, a função limita a 99 e devolve quanto adicionou (FA02).
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): 0, -1 e 1000 recusados com "Quantidade inválida".
 
 ---
 
@@ -471,7 +482,7 @@ await supabase.rpc('liberar_reservas_vencidas');
 **Esperado:** todas voltam com *permission denied for function …* (42501). A `liberar_reservas_vencidas`
 também é recusada para clientes logados: só o pg_cron a executa.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): visitante sem permissão para executar a função (42501).
 
 ---
 
@@ -486,7 +497,7 @@ await supabase.from('pedidos').select('*').eq('cliente_id', 'UUID-DO-CLIENTE-B')
 
 **Esperado:** `data: []` (0 registros) nas três. O RLS esconde as linhas de outro cliente. Complementa o CT10.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: coberto pela bateria SQL (CT10, 30/11/2026): nenhum registro de outro cliente visível.
 
 ---
 
@@ -500,7 +511,7 @@ await supabase.from('pedidos').select('*').eq('cliente_id', 'UUID-DO-CLIENTE-B')
 **Esperado:** nenhum alerta aparece. O texto é mostrado literalmente, com os sinais `<` e `>`.
 No DevTools (Elements), não existe nenhuma tag `<img src="x">` criada.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 30/11/2026, no site publicado: o comentário com <img onerror> aparece como texto, sem executar código.
 
 ---
 
@@ -524,7 +535,7 @@ No DevTools (Elements), não existe nenhuma tag `<img src="x">` criada.
 - No passo 2, o Storage recusa com *new row violates row-level security policy*.
 - No passo 3, o Storage recusa pelo tipo de arquivo (*mime type not supported*) e pela política de extensão.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 30/11/2026, no painel publicado: o arquivo SVG foi recusado.
 
 ---
 
@@ -537,7 +548,7 @@ No DevTools (Elements), não existe nenhuma tag `<img src="x">` criada.
 `destinoSeguro` só aceita caminhos internos como `/produto.html?id=5`.
 (O parâmetro do site se chama `voltar`.)
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 30/11/2026, no site publicado: logado, o link com voltar=https://google.com levou à página inicial da loja.
 
 ---
 
@@ -574,7 +585,7 @@ npm run verificar                # deve voltar a dizer "ok"
 **Esperado:** o commit é bloqueado com a lista "POSSÍVEIS SEGREDOS ENCONTRADOS" e nenhum commit é criado.
 Se o hook não rodar, instale com `npm install` (script `prepare`).
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 30/11/2026: num repositório de teste, o hook bloqueou o commit de uma chave sb_secret_ falsa e de um arquivo .env.
 
 ---
 
@@ -595,7 +606,7 @@ reset role;
 `permission denied for table avaliacoes`. Pela API, `GET /rest/v1/avaliacoes?select=cliente_id`
 com a chave pública também é recusado.
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: bateria SQL (30/11/2026): a coluna cliente_id não pode ser lida por visitantes (42501).
 
 ---
 
@@ -619,4 +630,4 @@ proteção contra *CSV injection*). Eles ficam em `tests/*.test.js`.
 4. Clique em **Baixar relatório (CSV)** e abra no Excel: uma linha por pedido do período, com acentos e valores corretos.
 5. Entre com uma conta de cliente comum em `/admin/index.html`: aparece "Acesso restrito" (e o banco não devolve os pedidos de outros clientes).
 
-**Resultado obtido:** ☐ Passou ☐ Falhou
+**Resultado obtido:** ☑ Passou ☐ Falhou. Observações: 30/11/2026, no site publicado (CT16 e CT17 do documento): com o dashboard aberto, a compra feita numa janela anônima gerou o aviso "Novo pedido" e atualizou os números sem recarregar; o CSV abriu no Excel com acentos e valores corretos.
